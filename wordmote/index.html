@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en" data-web>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#080c1c">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Wordmote: free word swap game to play in your browser</title>
+<meta name="description" content="Swap neighboring letters to spell words and set off chain reactions. Play 90-second Time Attack and send friends your score to beat. English, Spanish, German, French and Portuguese. Free, no ads, no sign-up.">
+<link rel="canonical" href="https://gamesmint.github.io/wordmote/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Wordmote">
+<meta property="og:title" content="Wordmote: free word swap game to play in your browser">
+<meta property="og:description" content="Swap neighboring letters to spell words and set off chain reactions. Play 90-second Time Attack and send friends your score to beat. English, Spanish, German, French and Portuguese. Free, no ads, no sign-up.">
+<meta property="og:url" content="https://gamesmint.github.io/wordmote/">
+<meta property="og:image" content="https://gamesmint.github.io/wordmote/card.png">
+<meta property="og:image:width" content="1024">
+<meta property="og:image:height" content="500">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Wordmote","url":"https://gamesmint.github.io/wordmote/","description":"Swap neighboring letters to spell words and set off chain reactions. Play 90-second Time Attack and send friends your score to beat. English, Spanish, German, French and Portuguese. Free, no ads, no sign-up.","image":"https://gamesmint.github.io/wordmote/card.png","genre":["Word game","Puzzle"],"gamePlatform":["Web browser","Android"],"applicationCategory":"Game","operatingSystem":"Android, Web","inLanguage":["en","es","de","fr","pt"],"isAccessibleForFree":true,"sameAs":["https://play.google.com/store/apps/details?id=com.gamesmint.wordmote"],"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"GamesMint"}}</script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<!-- link.js reads the challenge the page was opened with, whose board needs its
+     own language, so it runs before i18n.js. -->
+<script src="link.js"></script>
+<!-- i18n.js picks the language first, then loads that language's word list
+     synchronously so the dictionary exists before the game starts. -->
+<script src="i18n.js"></script>
+<script>document.write('<script src="' + window.I18N.wordsFile + '"><\/script>');</script>
+<script>document.write('<script src="' + window.I18N.puzzlesFile + '"><\/script>');</script>
+</head>
+<body>
+<div id="app" data-screen="title">
+  <div class="ambient" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+    <span class="grain"></span>
+  </div>
+
+  <header class="hud" id="hud">
+    <div class="hud-top">
+      <button id="levelPill" class="level-pill" type="button" aria-label="Open level map" title="Open level map" data-i18n-aria>
+        <svg class="level-map-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="4" y="4" width="6" height="6" rx="1.6" fill="currentColor"/>
+          <rect x="14" y="4" width="6" height="6" rx="1.6" fill="currentColor"/>
+          <rect x="4" y="14" width="6" height="6" rx="1.6" fill="currentColor"/>
+          <rect x="14" y="14" width="6" height="6" rx="1.6" fill="currentColor" opacity="0.45"/>
+        </svg>
+        <span id="levelCaption" class="level-caption">LEVEL</span>
+        <span id="levelValue" class="level-value">1</span>
+        <svg class="level-chevron" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M8 10l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <div class="score-block">
+        <div class="score-label" data-i18n>SCORE</div>
+        <div class="score-line">
+          <span id="scoreValue" class="score-value">0</span>
+        </div>
+        <div class="score-caption"><span id="captionLabel">TARGET</span> <span id="targetValue">2,500</span><span id="captionUnit"></span></div>
+      </div>
+      <div class="hud-actions">
+        <button id="soundBtn" class="icon-btn" type="button" aria-label="Mute sound">
+          <svg class="icon icon-on" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9.5h3.2L12 5.6v12.8l-4.8-3.9H4z" fill="currentColor"/>
+            <path d="M15.4 8.7a4.7 4.7 0 0 1 0 6.6M18.2 6.2a8.3 8.3 0 0 1 0 11.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+          </svg>
+          <svg class="icon icon-off" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9.5h3.2L12 5.6v12.8l-4.8-3.9H4z" fill="currentColor"/>
+            <path d="M15.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button id="pauseBtn" class="icon-btn" type="button" aria-label="Pause" data-i18n-aria>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="7" y="5" width="3.4" height="14" rx="1.7" fill="currentColor"/>
+            <rect x="13.6" y="5" width="3.4" height="14" rx="1.7" fill="currentColor"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="progress-row">
+      <div class="progress-track" aria-hidden="true">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+      <span id="progressPct" class="progress-pct">0%</span>
+    </div>
+    <div class="hud-bottom">
+      <div class="moves-block">
+        <div id="movesValue" class="moves"><strong>20</strong> moves left</div>
+        <div id="toGoValue" class="to-go">2,500 to go</div>
+      </div>
+      <div class="power-cluster">
+        <div class="power-dock" role="group" aria-label="Powers" data-i18n-aria>
+        <button id="hintBtn" class="power-btn hint-btn" type="button" aria-label="Hint: reveal a word" title="Hint — reveal a word" data-i18n-aria>
+          <svg class="power-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.8 10.6c.7.6 1.1 1.5 1.2 2.4h5.2c.1-.9.5-1.8 1.2-2.4A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span id="hintCount" class="power-count hint-count">3</span>
+        </button>
+        <button id="shuffleBtn" class="power-btn shuffle-btn" type="button" aria-label="Shuffle: deal a new board" title="Shuffle — new board, keep progress" data-i18n-aria>
+          <svg class="power-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 7h3.5l9 10H20M4 17h3.5l9-10H20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M17 4l3 3-3 3M17 14l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span id="shuffleCount" class="power-count">2</span>
+        </button>
+        <button id="hammerBtn" class="power-btn hammer-btn" type="button" aria-label="Hammer: smash any tile" title="Hammer — smash any tile" data-i18n-aria>
+          <svg class="power-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12.6 4.2l7.2 7.2-3 3-7.2-7.2z" fill="currentColor"/>
+            <path d="M11.2 8.1l4.7 4.7-7.4 7.4a2.1 2.1 0 0 1-3-3z" fill="currentColor" opacity="0.72"/>
+          </svg>
+          <span id="hammerCount" class="power-count">2</span>
+        </button>
+        <button id="wildBtn" class="power-btn wild-btn" type="button" aria-label="Wildcard: turn a tile wild" title="Wildcard — turn any letter into a wildcard" data-i18n-aria>
+          <svg class="power-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3.6l2.6 5.2 5.8.8-4.2 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.2-4.1 5.8-.8z" fill="currentColor"/>
+          </svg>
+          <span id="wildCount" class="power-count">1</span>
+        </button>
+        <button id="swapBtn" class="power-btn swap-btn" type="button" aria-label="Swap: trade any two tiles" title="Swap — trade any two tiles" data-i18n-aria>
+          <svg class="power-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 8h13M14 5l3 3-3 3M20 16H7M10 13l-3 3 3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span id="swapCount" class="power-count">2</span>
+        </button>
+        </div>
+        <div class="power-meter" aria-label="Power meter" data-i18n-aria>
+          <span class="meter-label" data-i18n>POWER</span>
+          <span class="meter-track"><span id="powerMeterFill" class="meter-fill"></span></span>
+          <span id="powerMeterText" class="meter-value">0/14</span>
+          <button id="powerClaimBtn" class="power-claim" type="button" aria-label="Claim power charge" title="Claim power charge" data-i18n-aria hidden><span data-i18n>CLAIM</span></button>
+        </div>
+        <div id="puzzleBar" class="puzzle-bar" role="group" aria-label="Puzzle tools" data-i18n-aria hidden>
+          <button id="puzzleUndoBtn" class="puzzle-tool" type="button" aria-label="Undo the last swap" data-i18n-aria>
+            <svg class="power-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4.5 12H15a5 5 0 0 1 0 10h-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span data-i18n>Undo</span>
+          </button>
+          <button id="puzzleResetBtn" class="puzzle-tool" type="button" aria-label="Start this puzzle over" data-i18n-aria>
+            <svg class="power-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span data-i18n>Restart</span>
+          </button>
+          <button id="puzzleHintBtn" class="puzzle-tool hint" type="button" aria-label="Hint: show the next swap" data-i18n-aria>
+            <svg class="power-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.8 10.6c.7.6 1.1 1.5 1.2 2.4h5.2c.1-.9.5-1.8 1.2-2.4A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span data-i18n>Hint</span>
+          </button>
+          <span id="puzzleHintNote" class="puzzle-hint-note"></span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="stage" id="stage">
+    <div id="levelIntro" class="level-intro" role="status">
+      <span class="level-intro-item">
+        <span id="introLevelCaption" class="level-intro-kicker">LEVEL</span>
+        <b id="introLevel">1</b>
+      </span>
+      <span class="level-intro-item">
+        <span id="introGoalLabel" class="level-intro-kicker">SCORE</span>
+        <b id="introScore">0</b>
+        <span class="level-intro-target">/ <span id="introTarget">2,500</span></span>
+      </span>
+      <span class="level-intro-item">
+        <b id="introMoves">20</b>
+        <span id="introMovesLabel" class="level-intro-kicker">MOVES</span>
+      </span>
+    </div>
+    <div id="ticker" class="ticker" aria-live="polite">
+      <span id="tickerHint" class="ticker-empty">Words you spell stay here · tap one for its meaning</span>
+    </div>
+    <div id="boardShell" class="board-shell">
+      <div id="board" class="board">
+        <div id="grid" class="grid"></div>
+        <div id="fx" class="fx" aria-hidden="true"></div>
+      </div>
+    </div>
+    <p id="caption" class="caption">Swap two neighboring letters to spell a word</p>
+    <button id="tutorSkip" class="tutor-skip hidden" type="button" data-i18n>Skip tutorial</button>
+  </main>
+
+  <div id="combo" class="combo" aria-hidden="true">CHAIN ×2</div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <div id="meaning" class="meaning hidden" role="dialog" aria-live="polite">
+    <div class="meaning-head">
+      <b id="meaningWord">WORD</b>
+      <span id="meaningPos" class="meaning-pos"></span>
+    </div>
+    <p id="meaningText" class="meaning-text"></p>
+  </div>
+
+  <section id="introScreen" class="overlay intro-screen hidden" aria-label="Level preview" data-i18n-aria>
+    <div class="intro-card">
+      <div id="previewEyebrow" class="eyebrow">Level 1</div>
+      <div class="intro-level">
+        <span id="previewLevel" class="intro-level-num">1</span>
+        <span class="intro-tags">
+          <span id="previewBoard" class="intro-tag">5 × 5 board</span>
+          <span id="previewMix" class="intro-tag">Easy letters</span>
+        </span>
+      </div>
+      <h2 id="previewHeadline">Reach 2,100 points</h2>
+      <div class="intro-goal">
+        <div class="intro-goal-top">
+          <span id="previewGoalLabel">SCORE TARGET</span>
+          <span class="intro-goal-count"><b id="previewGoalValue">0</b><span class="goal-slash"> / </span><span id="previewGoalTarget">2,100</span></span>
+        </div>
+        <p id="previewGoalNote">Every word scores. Chains multiply the points.</p>
+      </div>
+      <div id="previewSpecials" class="intro-specials" aria-label="Special tiles on this board" data-i18n-aria></div>
+      <p id="previewBest" class="intro-best hidden"></p>
+      <p id="previewPowers" class="intro-powers">3 hints · 2 shuffles · 2 hammers · 1 wildcard · 2 swaps</p>
+      <div class="intro-footer">
+        <span class="intro-moves"><b id="previewMoves">20</b> <span id="previewMovesLabel">moves</span></span>
+        <button id="previewStartBtn" class="primary-btn" type="button" data-i18n>Start level</button>
+      </div>
+      <p class="intro-tap" data-i18n>Tap anywhere to begin</p>
+      <a id="introAppBtn" class="text-btn hidden" data-i18n>Open in the app</a>
+    </div>
+  </section>
+
+  <section id="titleScreen" class="overlay title-screen" aria-label="Wordmote">
+    <div class="title-bg" aria-hidden="true">
+      <span class="ghost-letter" style="--x:6%;--y:12%;--r:-14deg;--d:0s">W</span>
+      <span class="ghost-letter" style="--x:82%;--y:8%;--r:12deg;--d:-2s">Z</span>
+      <span class="ghost-letter" style="--x:12%;--y:72%;--r:8deg;--d:-4s">Q</span>
+      <span class="ghost-letter" style="--x:78%;--y:78%;--r:-10deg;--d:-1s">E</span>
+      <span class="ghost-letter" style="--x:46%;--y:3%;--r:6deg;--d:-3s">A</span>
+      <span class="ghost-letter" style="--x:2%;--y:44%;--r:-6deg;--d:-5s">K</span>
+      <span class="ghost-letter" style="--x:88%;--y:48%;--r:16deg;--d:-2.5s">T</span>
+    </div>
+    <div class="title-inner">
+      <div class="logo" aria-hidden="true">
+        <div class="logo-row">
+          <span class="logo-tile c0" style="--i:0">W</span>
+          <span class="logo-tile c1" style="--i:1">O</span>
+          <span class="logo-tile c2" style="--i:2">R</span>
+          <span class="logo-tile c3" style="--i:3">D</span>
+        </div>
+        <div class="logo-row">
+          <span class="logo-tile c4" style="--i:4">M</span>
+          <span class="logo-tile c5" style="--i:5">O</span>
+          <span class="logo-tile c0" style="--i:6">T</span>
+          <span class="logo-tile c2" style="--i:7">E</span>
+        </div>
+      </div>
+      <h1 class="sr-only">Wordmote</h1>
+      <p class="tagline" data-i18n-html>Swap letters. Build words.<br><em>Watch them fall.</em></p>
+      <div class="title-actions">
+        <button id="playBtn" class="primary-btn" type="button">Play</button>
+        <button id="continueBtn" class="continue-btn hidden" type="button">Resume level 1</button>
+        <div class="title-chips">
+          <button id="levelsBtn" class="chip-btn" type="button" data-i18n>Levels</button>
+          <button id="dailyBtn" class="chip-btn" type="button">Daily</button>
+          <button id="modesBtn" class="chip-btn" type="button" data-i18n>Modes</button>
+          <button id="statsBtn" class="chip-btn" type="button" data-i18n>Stats</button>
+          <button id="settingsBtn" class="chip-btn" type="button" data-i18n>Settings</button>
+        </div>
+        <button id="howBtn" class="text-btn" type="button" data-i18n>How to play</button>
+        <a id="titleAppBtn" class="ghost-btn link-btn hidden" target="_blank" rel="noopener" data-i18n>Get the free app</a>
+      </div>
+      <div class="best-line">
+        <span><span data-i18n>BEST</span> <strong id="bestValue">0</strong></span>
+        <span class="best-sep" aria-hidden="true">·</span>
+        <span><span data-i18n>LEVEL</span> <strong id="titleLevel">1</strong></span>
+        <span class="best-sep" aria-hidden="true">·</span>
+        <span><strong id="titleStars">0</strong> <span class="star-glyph">★</span></span>
+      </div>
+    </div>
+  </section>
+
+  <section id="howScreen" class="overlay hidden" aria-label="How to play" data-i18n-aria>
+    <div class="sheet how-sheet">
+      <div class="eyebrow" data-i18n>Quick guide</div>
+      <h2 data-i18n>How to play</h2>
+      <div class="how-list">
+        <div class="how-item">
+          <span class="how-num">1</span>
+          <div><h3 data-i18n>Swap letters</h3><p data-i18n>Tap two neighboring tiles, or swipe one into the other.</p></div>
+        </div>
+        <div class="how-item">
+          <span class="how-num">2</span>
+          <div><h3 data-i18n>Make a word</h3><p data-i18n>Spell a 3–6 letter word in a row or column. Longer words score more. Tap any word you spelled to see its meaning.</p></div>
+        </div>
+        <div class="how-item">
+          <span class="how-num">3</span>
+          <div><h3 data-i18n>Keep it falling</h3><p data-i18n>Matched tiles clear and new letters drop in. Chain reactions multiply your score.</p></div>
+        </div>
+        <div class="how-item">
+          <span class="how-num">4</span>
+          <div><h3 data-i18n>Watch the specials</h3><p data-i18n>Stones crack when a word clears next to them. Wildcards match any letter. A ×2 tile doubles its word. Later levels add ice, locks, bombs and mirror boards.</p></div>
+        </div>
+        <div class="how-item">
+          <span class="how-num">5</span>
+          <div><h3 data-i18n>Spend your powers</h3><p data-i18n>The dock above the board refills every level: three hints, two shuffles, two hammers, a wildcard and two swaps. Hammer and swap cost a move; the rest are free. Long words, cascades and cracked stones fill the POWER meter; when it is full, tap CLAIM to collect an extra charge.</p></div>
+        </div>
+      </div>
+      <div class="tile-legend" aria-label="Tile colour key" data-i18n-aria>
+        <span class="legend-item"><i class="legend-swatch tv"></i><span data-i18n>Vowel</span></span>
+        <span class="legend-item"><i class="legend-swatch tc"></i><span data-i18n>Common</span></span>
+        <span class="legend-item"><i class="legend-swatch tu"></i><span data-i18n>Uncommon</span></span>
+        <span class="legend-item"><i class="legend-swatch tr"></i><span data-i18n>Rare</span></span>
+        <span class="legend-item"><i class="legend-swatch wild"></i><span data-i18n>Wildcard</span></span>
+        <span class="legend-item"><i class="legend-swatch bonus"></i>×2</span>
+        <span class="legend-item"><i class="legend-swatch stone"></i><span data-i18n>Stone</span></span>
+        <span class="legend-item"><i class="legend-swatch ice"></i><span data-i18n>Ice</span></span>
+        <span class="legend-item"><i class="legend-swatch lock"></i><span data-i18n>Lock</span></span>
+        <span class="legend-item"><i class="legend-swatch bomb"></i><span data-i18n>Bomb</span></span>
+      </div>
+      <button id="howCloseBtn" class="primary-btn" type="button" data-i18n>Got it</button>
+    </div>
+  </section>
+
+  <section id="levelsScreen" class="overlay hidden" aria-label="Level map" data-i18n-aria>
+    <div class="sheet levels-sheet">
+      <div class="eyebrow" data-i18n>Your progress</div>
+      <h2 data-i18n>Levels</h2>
+      <p class="sheet-sub"><strong id="mapLevel">Next: level 1 of 170</strong><br><span id="mapStars">0</span> / <span id="mapStarTotal">510</span> <span class="star-glyph">★</span></p>
+      <div id="levelMap" class="level-map" role="list"></div>
+      <p class="map-note" data-i18n>Gold marks your next level, grey levels are locked, and ★ shows stars earned. Goals vary: reach a score, spell enough words (Aa), clear stones (◆) or find a long word (↔). Finish with moves to spare for up to 3 stars.</p>
+      <div class="sheet-actions">
+        <button id="mapPlayBtn" class="primary-btn" type="button">Play level 1</button>
+        <button id="mapCloseBtn" class="ghost-btn" type="button" data-i18n>Back</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="pauseScreen" class="overlay hidden" aria-label="Paused" data-i18n-aria>
+    <div class="sheet">
+      <div class="eyebrow" data-i18n>Taking a breather</div>
+      <h2 data-i18n>Paused</h2>
+      <p class="sheet-sub"><span id="pauseLevel">Level 1</span> · <span id="pauseGoal">target 2,500</span><br><span id="pauseScore">0 points</span> · <span id="pauseToGo">2,500 to go</span></p>
+      <div class="sheet-actions">
+        <button id="resumeBtn" class="primary-btn" type="button" data-i18n>Resume</button>
+        <button id="pauseMapBtn" class="ghost-btn" type="button" data-i18n>Level map</button>
+        <button id="pauseSettingsBtn" class="ghost-btn" type="button" data-i18n>Settings</button>
+        <button id="restartBtn" class="ghost-btn" type="button">Restart level</button>
+        <button id="quitBtn" class="ghost-btn" type="button" data-i18n>Quit to title</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="levelScreen" class="overlay hidden" aria-label="Level complete" data-i18n-aria>
+    <div class="sheet">
+      <div id="lcEyebrow" class="eyebrow">Level 1 complete</div>
+      <div id="lcStars" class="stars" aria-label="3 stars"></div>
+      <p id="lcStarNote" class="star-note">Finished with 9 moves to spare</p>
+      <h2 data-i18n>Beautifully done</h2>
+      <p id="lcPbNote" class="pb-note hidden"></p>
+      <div class="stat-grid">
+        <div><span id="lcScore">0</span><small data-i18n>level score</small></div>
+        <div><span id="lcBonus">0</span><small data-i18n>move bonus</small></div>
+        <div><span id="lcWords">0</span><small data-i18n>words found</small></div>
+      </div>
+      <div class="word-review">
+        <div class="word-review-head">
+          <span data-i18n>Words you spelled · tap for meaning</span>
+          <span id="lcWordCount">0</span>
+        </div>
+        <div id="lcWordList" class="word-list"></div>
+      </div>
+      <p class="sheet-sub"><span id="lcGoal">Target reached</span> · <span data-i18n>total</span> <strong id="lcTotal">0</strong><br><span data-i18n>Best word</span> <strong id="lcBestWord">—</strong></p>
+      <p id="nextGoal" class="next-goal"><span data-i18n>Next up · level</span> <strong id="lcNextLevel">2</strong> — <strong id="lcNextTarget">4,450 points</strong></p>
+      <p id="lcDailyNote" class="next-goal hidden"></p>
+      <div class="sheet-actions">
+        <button id="nextBtn" class="primary-btn" type="button">Next level</button>
+        <button id="lcShareBtn" class="ghost-btn share-btn hidden" type="button" data-i18n>Share result</button>
+        <button id="lcMapBtn" class="ghost-btn" type="button" data-i18n>Level map</button>
+        <button id="lcQuitBtn" class="ghost-btn" type="button" data-i18n>Quit to title</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="overScreen" class="overlay hidden" aria-label="Game over" data-i18n-aria>
+    <div class="sheet">
+      <div id="overEyebrow" class="eyebrow">Out of moves</div>
+      <h2 id="overTitle">So close!</h2>
+      <p id="newBestBadge" class="new-best hidden" data-i18n>NEW BEST SCORE</p>
+      <div class="big-score" id="goScore">0</div>
+      <p class="sheet-sub"><span data-i18n>Total score</span> · <span id="goLevelLine">level 1</span><br><span id="goGoal">Goal was 2,500 points</span> · <span data-i18n>best</span> <strong id="goBest">0</strong></p>
+      <p id="goRun" class="run-note">This run · 0 words</p>
+      <div class="sheet-actions">
+        <button id="retryBtn" class="primary-btn" type="button" data-i18n>Try again</button>
+        <input id="duelName" class="duel-name hidden" type="text" maxlength="20" autocomplete="off" enterkeyhint="done">
+        <button id="goShareBtn" class="ghost-btn share-btn hidden" type="button" data-i18n>Share result</button>
+        <a id="goAppBtn" class="ghost-btn link-btn hidden" target="_blank" rel="noopener" data-i18n>Get the free app</a>
+        <button id="goMapBtn" class="ghost-btn" type="button" data-i18n>Level map</button>
+        <button id="goHomeBtn" class="ghost-btn" type="button" data-i18n>Back to title</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="puzzlesScreen" class="overlay hidden" aria-label="Puzzles" data-i18n-aria>
+    <div class="sheet puzzles-sheet">
+      <div class="eyebrow" data-i18n>Think ahead</div>
+      <h2 data-i18n>Puzzles</h2>
+      <p id="puzzlesProgress" class="sheet-sub"></p>
+      <div id="puzzlePacks" class="puzzle-packs"></div>
+      <p class="map-note" data-i18n>Each board is fixed and never refills. Break every stone in the swaps given. Undo is free; a solve with no hints earns 3 stars.</p>
+      <div class="sheet-actions">
+        <button id="puzzlesCloseBtn" class="ghost-btn" type="button" data-i18n>Back</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="puzzleDoneScreen" class="overlay hidden" aria-label="Puzzle solved" data-i18n-aria>
+    <div class="sheet">
+      <div id="pdEyebrow" class="eyebrow">Puzzle</div>
+      <div id="pdStars" class="stars"></div>
+      <h2 data-i18n>Solved!</h2>
+      <p id="pdNote" class="star-note"></p>
+      <p id="pdWords" class="run-note"></p>
+      <p id="pdTotals" class="sheet-sub"></p>
+      <div class="sheet-actions">
+        <button id="pdNextBtn" class="primary-btn" type="button" data-i18n>Next puzzle</button>
+        <button id="pdListBtn" class="ghost-btn" type="button" data-i18n>All puzzles</button>
+        <button id="pdQuitBtn" class="ghost-btn" type="button" data-i18n>Quit to title</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="puzzleStuckScreen" class="overlay hidden" aria-label="Puzzle not solved" data-i18n-aria>
+    <div class="sheet">
+      <div id="psEyebrow" class="eyebrow">Puzzle</div>
+      <h2 id="psTitle">Out of swaps</h2>
+      <p id="psNote" class="sheet-sub"></p>
+      <p class="run-note" data-i18n>Undo a swap and try another line.</p>
+      <div class="sheet-actions">
+        <button id="psUndoBtn" class="primary-btn" type="button" data-i18n>Undo</button>
+        <button id="psRestartBtn" class="ghost-btn" type="button" data-i18n>Restart</button>
+        <button id="psListBtn" class="ghost-btn" type="button" data-i18n>All puzzles</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="dailyScreen" class="overlay hidden" aria-label="Daily challenge" data-i18n-aria>
+    <div class="sheet">
+      <div id="dailyEyebrow" class="eyebrow">Daily challenge</div>
+      <h2 id="dailyTitle">Today's puzzle</h2>
+      <p id="dailyNote" class="sheet-sub">One fresh board every day, built offline from the date.</p>
+      <div id="dailyStats" class="stat-grid daily-stats"></div>
+      <p id="dailyShield" class="shield-note"></p>
+      <div class="sheet-actions">
+        <button id="dailyPlayBtn" class="primary-btn" type="button">Play daily</button>
+        <button id="dailyCloseBtn" class="ghost-btn" type="button" data-i18n>Back</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="modesScreen" class="overlay hidden" aria-label="Game modes" data-i18n-aria>
+    <div class="sheet modes-sheet">
+      <div class="eyebrow" data-i18n>More ways to play</div>
+      <h2 data-i18n>Modes</h2>
+      <div class="mode-list">
+        <div id="puzzleCard" class="mode-card puzzle">
+          <div class="mode-copy">
+            <b data-i18n>Puzzles</b>
+            <small id="puzzleNote"></small>
+          </div>
+          <button id="puzzlePlayBtn" class="primary-btn mode-btn" type="button" data-i18n>Open</button>
+        </div>
+        <div class="mode-card weekly">
+          <div class="mode-copy">
+            <b data-i18n>Weekly challenge</b>
+            <small id="weeklyNote"></small>
+          </div>
+          <button id="weeklyPlayBtn" class="primary-btn mode-btn" type="button">Play weekly</button>
+        </div>
+        <div class="mode-card zen">
+          <div class="mode-copy">
+            <b data-i18n>Zen</b>
+            <small id="zenNote"></small>
+          </div>
+          <button id="zenPlayBtn" class="ghost-btn mode-btn" type="button">Play Zen</button>
+        </div>
+        <div class="mode-card timed">
+          <div class="mode-copy">
+            <b data-i18n>Time Attack</b>
+            <small id="timedNote"></small>
+          </div>
+          <button id="timedPlayBtn" class="ghost-btn mode-btn" type="button" data-i18n>Start</button>
+        </div>
+      </div>
+      <div class="sheet-actions">
+        <button id="modesCloseBtn" class="ghost-btn" type="button" data-i18n>Back</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="statsScreen" class="overlay hidden" aria-label="Stats and achievements" data-i18n-aria>
+    <div class="sheet stats-sheet">
+      <div class="eyebrow" data-i18n>Lifetime stats</div>
+      <h2 data-i18n>Your Wordmote</h2>
+      <div id="statsGrid" class="stat-grid stats-grid"></div>
+      <button id="journalBtn" class="ghost-btn journal-btn" type="button">Word journal</button>
+      <div class="ach-head">
+        <span data-i18n>Achievements</span>
+        <span id="achCount">0 / 24</span>
+      </div>
+      <div id="achList" class="ach-list" role="list"></div>
+      <div class="sheet-actions">
+        <button id="statsCloseBtn" class="primary-btn" type="button" data-i18n>Back</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="journalScreen" class="overlay hidden" aria-label="Word journal" data-i18n-aria>
+    <div class="sheet journal-sheet">
+      <div class="eyebrow" data-i18n>Every word you have found</div>
+      <h2 data-i18n>Word journal</h2>
+      <p id="journalCount" class="sheet-sub">0 of 0 words discovered</p>
+      <div class="journal-track" aria-hidden="true"><div id="journalFill" class="journal-fill"></div></div>
+      <div id="journalFilters" class="journal-filters"></div>
+      <div id="journalList" class="journal-list"></div>
+      <div class="sheet-actions">
+        <button id="journalCloseBtn" class="primary-btn" type="button" data-i18n>Back</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="settingsScreen" class="overlay hidden" aria-label="Settings" data-i18n-aria>
+    <div class="sheet">
+      <div class="eyebrow" data-i18n>Settings</div>
+      <h2 data-i18n>Preferences</h2>
+      <div class="setting-list">
+        <button id="soundToggle" class="setting-row" type="button" role="switch" aria-checked="true">
+          <span class="setting-copy"><b data-i18n>Sound</b><small data-i18n>Synth effects and chimes</small></span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>
+        <button id="hapticsToggle" class="setting-row" type="button" role="switch" aria-checked="true">
+          <span class="setting-copy"><b data-i18n>Haptics</b><small data-i18n>Vibrate on matches and powers</small></span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>
+        <button id="motionToggle" class="setting-row" type="button" role="switch" aria-checked="false">
+          <span class="setting-copy"><b data-i18n>Reduce motion</b><small data-i18n>Calmer transitions and no shake</small></span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>
+        <button id="colorToggle" class="setting-row" type="button" role="switch" aria-checked="false">
+          <span class="setting-copy"><b data-i18n>Colour-blind aid</b><small data-i18n>Distinct tile colours plus shape marks</small></span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>
+        <label class="setting-row lang-row" for="langSelect">
+          <span class="setting-copy"><b data-i18n>Language</b><small data-i18n>Changes the words and the menus</small></span>
+          <select id="langSelect" class="lang-select"></select>
+        </label>
+      </div>
+      <p class="setting-note" data-i18n>More free games</p>
+      <div class="more-games">
+        <a class="ghost-btn link-btn" href="https://play.google.com/store/apps/details?id=com.gamesmint.wordlab&amp;referrer=utm_source%3Dwordmote%26utm_medium%3Dmore" target="_blank" rel="noopener">Word Lab</a>
+        <a class="ghost-btn link-btn" href="https://play.google.com/store/apps/details?id=com.gamesmint.paradox&amp;referrer=utm_source%3Dwordmote%26utm_medium%3Dmore" target="_blank" rel="noopener">Paradox</a>
+      </div>
+      <button id="resetBtn" class="danger-btn" type="button">Reset all progress</button>
+      <p class="setting-note" data-i18n>Reset clears scores, stars, achievements, the daily streak, the word journal and any saved level. This cannot be undone.</p>
+      <div class="sheet-actions">
+        <button id="settingsCloseBtn" class="primary-btn" type="button" data-i18n>Done</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="core.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
